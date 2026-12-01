@@ -1,0 +1,82 @@
+'****************************************************************
+'*  Name    : UsbCfg.pbp                                        *
+'*  Author  : C                    *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 18/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+define	USB_EP0_BUFF_SIZE    8         ; 8, 16, 32, or 64
+define	USB_MAX_NUM_INT      1       ; For tracking Alternate Setting
+define	USB_MAX_EP_NUMBER    3        ; number of endpoints used by configuration 1 UEP1, UEP2, UEP3
+define	NUM_INTERFACES       1        ; Interfaces assigned to configuration 1
+define  EP_USE_0            3
+
+define USBGEN_EP_SIZE		64
+
+define USBGEN_EP_NUM		1
+define USBGEN_EP_NUM_1		2
+define USBGEN_EP_NUM_2		3
+
+DEFINE USB_VENDORID    3184;    ; 0C70h	MCT Elektronikladen
+DEFINE USB_PRODUCTID   1921;    ; 0780h
+;define USB_SERIAL  "xxxxxxx"    ;Serial String
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+USBBufferSize   con 64  ' buffer size
+
+USBcheck            var byte            $BC
+UsbTemp             var byte            $BD
+EPTX                var byte            $BE     ;EndPoint I/O
+USBBufferCount      Var Byte            $BF     ;Size Buffer
+USBBuffer           Var Byte[64]        $C0     ;Buffer Usb
+
+Goto usbCfg_function_end    ' Skip over all of the usbCfg code
+
+' ************************************************************
+' * wait for USB interface to attach                         *
+' ************************************************************
+DoUSBOut:
+    USBService                                    ' keep connection alive
+    USBOut EPTX, USBBuffer, USBBufferCount, DoUSBOut ' if bus available, transmit data
+    'Toggle portC.0
+    return
+    
+DoUSBIn:
+    Flg.0=0
+    USBcheck=0
+    USBService                                    ' keep connection alive
+    USBIn 2, USBBuffer, USBBufferCount, ARCUSB   ' read data, if available
+    
+    for UsbTemp=0 to 62
+        if USBBuffer[UsbTemp] > $00 then Flg.0=1
+        USBcheck=USBcheck+USBBuffer[UsbTemp]
+    next UsbTemp
+    
+    return 
+    
+ARCUSB:
+    
+    return
+
+clear_usb_buffer:
+    for UsbTemp=0 to 62         ' Erase data
+        USBBuffer[UsbTemp]= $00
+    next UsbTemp
+    return 
+    
+usbCfg_function_end         ' End of skipped over usbCfg code

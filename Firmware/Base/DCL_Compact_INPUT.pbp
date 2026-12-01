@@ -1,0 +1,282 @@
+'****************************************************************
+'*  Name    : R_IO_INPUT.BAS                                      *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+'*********** INPUTS ************
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+'Define ADC_BITS     12  ' Set number of bits in result
+;Define ADC_CLOCK     3  ' Set clock source (3=rc)
+;Define ADC_SAMPLEUS 1  ' Set sampling time in uS
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+'IN01                var byte        $84
+'IN02                var byte        $85
+'IN03                var byte        $86
+'IN04                var byte        $87
+'IN05                var byte        $88
+'IN06                var byte        $89
+'IN07                var byte        $8A
+'IN11                var byte        $8B
+'IN12                var byte        $8C
+'IN13                var byte        $8D
+'IN14                var byte        $8E
+'IN15                var byte        $8F
+'IN16                var byte        $90
+'IN17                var byte        $91
+'IN21                var byte        $92
+'IN22                var byte        $93
+'IN23                var byte        $94
+'IN24                var byte        $95
+'IN25                var byte        $96
+'IN26                var byte        $97
+'IN27                var byte        $98
+'IN31                var byte        $99
+'IN32                var byte        $9A
+'IN33                var byte        $9B
+'IN34                var byte        $9C
+'IN35                var byte        $9D
+'IN36                var byte        $9E
+'IN37                var byte        $9F
+ANALOG0             var word        $80
+ANALOG1             var word        $82
+ANALOG2             var word        $84
+ANALOG3             var word        $86
+ANALOG4             var word        $88
+ANALOG5             var word        $8A
+ANALOG6             var word        $8C
+ANALOG7             var word        $8E
+ANINPUT             var word        $90
+INPUTS0             var byte        $92
+INPUTS1             var byte        $93
+INPUTS2             var byte        $94
+INPUTS3             var byte        $95
+InCheck             var word        $96
+Check               var word        $98
+CurAng              var byte        $9A
+AngStep             var byte        $9B
+
+
+'************************************
+'*                                  *
+'*          Analog Config           *
+'*                                  *
+'************************************
+
+
+
+'************************************
+'*                                  *
+'*            I/O Config            *
+'*                                  *
+'************************************
+
+TRISA =%10100011
+
+ADCON0=%00000010
+ADCON1=%00001101
+ADCON2=%10101110
+
+TRISB=%11111111
+TRISC=%10010010
+TRISD=%11110000
+TRISE=%0111
+PORTD=0
+PORTC=%100
+PORTA.6=0
+
+Goto input_function_end	' Skip over all of the input code
+
+'************************************
+'*                                  *
+'*           Anolog input           *
+'*                                  *
+'************************************
+READAN:
+    if ADCON0.1=0 then
+        select case CurAng
+            case 0
+                if AngStep=0 then
+                    ADCON0=%00000101
+                    LATA.2=0
+                    LATA.3=0
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG0.highbyte=ADRESH
+                    ANALOG0.lowbyte=ADRESL
+                    ANALOG0=ANALOG0<<2
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=1
+                endif
+            case 1
+                if AngStep=0 then
+                    ADCON0=%00000101
+                    LATA.2=0
+                    LATA.3=1
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG1.highbyte=ADRESH
+                    ANALOG1.lowbyte=ADRESL
+                    ANALOG1=ANALOG1<<2
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=2
+                endif
+            case 2
+                if AngStep=0 then
+                    ADCON0=%00000101
+                    LATA.2=1
+                    LATA.3=1
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG2.highbyte=ADRESH
+                    ANALOG2.lowbyte=ADRESL
+                    ANALOG2=ANALOG2<<2
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=3
+                endif
+            case 3
+                if AngStep=0 then
+                    ADCON0=%00000101
+                    LATA.2=1
+                    LATA.3=0
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG3.highbyte=ADRESH
+                    ANALOG3.lowbyte=ADRESL
+                    ANALOG3=ANALOG3<<2
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=0
+                endif
+        end select 
+    endif
+     
+'    LATA.2=0
+'    LATA.3=0
+    
+'    ADCIN 0, aninput
+'    if ANALOG5 != aninput then
+'        ANALOG5=aninput<<2
+'    endif
+     
+'    ADCIN 1, aninput
+'    if ANALOG0 != aninput then
+'        ANALOG0=aninput<<2
+'    endif
+    
+'    LATA.2=1
+'    LATA.3=0
+       
+'    ADCIN 0, aninput
+'    if ANALOG6 != aninput then
+'        ANALOG6=aninput<<2
+'    endif
+         
+'    ADCIN 1, aninput
+'    if ANALOG3 != aninput then
+'        ANALOG3=aninput<<2
+'    endif
+    
+'    LATA.2=0
+'    LATA.3=1
+    
+'    ADCIN 0, aninput
+'    if ANALOG7 != aninput then
+'        ANALOG7=aninput<<2
+'    endif
+         
+'    ADCIN 1, aninput
+'    if ANALOG1 != aninput then
+'        ANALOG1=aninput<<2
+'    endif
+    
+'    LATA.2=1
+'    LATA.3=1
+    
+'    ADCIN 0, aninput
+'    if ANALOG4 != aninput then
+'        ANALOG4=aninput<<2
+'    endif
+         
+'    ADCIN 1, aninput
+'    if ANALOG2 != aninput then
+'        ANALOG2=aninput<<2
+'    endif
+    
+    return
+    
+'************************************
+'*                                  *
+'*       Read Digital Inputs        *
+'*                                  *
+'************************************
+READIN:
+
+;---------------Down Side----------------
+    INPUTS2.0 = ~ PORTD.4   'service
+    INPUTS2.1 = ~ PORTD.5   'Tilt
+    INPUTS2.2 = ~ PORTD.6   'coin2
+    INPUTS2.3 = ~ PORTD.7   'start2
+    INPUTS2.4 = ~ PORTB.0   'up
+    INPUTS2.5 = ~ PORTB.1   'down
+    INPUTS2.6 = ~ PORTB.2   'left
+    INPUTS2.7 = ~ PORTB.3   'right
+    INPUTS3.0 = ~ PORTB.4   'Button1
+    INPUTS3.1 = ~ PORTB.5   'Button2
+    INPUTS3.2 = ~ PORTB.6   'Button3
+    INPUTS3.3 = ~ PORTB.7   'Button4
+    INPUTS3.4 = ~ PORTE.2   'Button5
+    INPUTS3.5 = ~ PORTE.1  'Button6
+    INPUTS3.6 = ~ PORTE.0  'J4-Pin6
+    INPUTS3.7 = ~ PORTE.3   'J4-Pin8
+    
+    LATA.4=1                        ; TEST BOARD
+    pauseus 1 'HC257 PAUSEUS 1      ; TEST BOARD
+
+;--------------Up Side----------------
+       
+    INPUTS0.0 = ~ PORTD.4       ' test
+    INPUTS0.1 = ~ PORTD.5       ' coin1
+    INPUTS0.2 = ~ PORTD.6       ' start
+    INPUTS0.3 = ~ PORTD.7       ' up
+    INPUTS0.4 = ~ PORTB.0       ' down
+    INPUTS0.5 = ~ PORTB.1       ' left
+    INPUTS0.6 = ~ PORTB.2       ' right
+    INPUTS0.7 = ~ PORTB.3       ' Button1
+    INPUTS1.0 = ~ PORTB.4       ' Button2
+    INPUTS1.1 = ~ PORTB.5       ' Button3
+    INPUTS1.2 = ~ PORTB.6       ' Button4
+    INPUTS1.3 = ~ PORTB.7       ' Button5
+    INPUTS1.4 = ~ PORTE.2       ' Button6
+    INPUTS1.5 = ~ PORTE.1
+    INPUTS1.6 = ~ PORTE.0
+    INPUTS1.7 = ~ PORTE.3
+    LATA.4=0
+        
+    Check = INPUTS0 + INPUTS1 + INPUTS2 + INPUTS3  
+    return
+
+input_function_end			' End of skipped over input code

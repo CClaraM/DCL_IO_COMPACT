@@ -1,0 +1,28 @@
+'****************************************************************
+'*  Name    : R_IO_INPUT.BAS                                      *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 16/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+Goto rom_function_end	' Skip over all of the usbCfg code
+;********************************
+;*           Read Rom           *
+;********************************
+Rrom:
+    Read 0,CONFIG
+    return
+Wrom:
+    Write 0,CONFIG
+    return
+    
+rom_function_end			' End of skipped over usbCfg code

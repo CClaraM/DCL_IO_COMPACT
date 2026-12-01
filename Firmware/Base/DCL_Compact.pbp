@@ -1,0 +1,419 @@
+'****************************************************************
+'*  Name    : DCL_Compact.BAS                                      *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'''''''''''''''''''''''''''''''''''''''''''''
+'                                           '
+'       DATA MEMORY MAP FOR PIC18FXX50      '
+'                                           '
+'''''''''''''''''' Bank_0 '''''''''''''''''''
+'
+'       Acces RAM               000h - 05Fh
+'       General Purpose RAM     060h - 0FFh
+'
+'       Config                  060h - 061h
+'       MAIN                    062h - 07Fh
+'       R_IO_INPUT              080h - 09Bh
+'       R_IO_OUTPUT             09Ch - 0B6h
+'       Usb_Cfg                 0BCh - 0FFh       
+'
+
+'
+'***************** Bank_1 *******************
+'
+'       General Purpose RAM     100h - 1FFh
+'
+'*************** Bank_2 *********************
+'
+'       General Purpose RAM     200h - 2FFh
+'
+'*************** Bank_3 *********************
+'
+'       General Purpose RAM     300h - 3FFh
+'
+'********************************************
+CLEAR
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+include "DCL_Compact_Config.pbp"
+INCLUDE "DCL_Compact_INPUT.pbp"
+INCLUDE "DCL_Compact_OUTPUT.pbp"
+Include	"DCL_Compact_desc.bas"	' Include the GENERIC descriptors
+INCLUDE "UsbCfg.pbp"
+include "DCL_Compact_Rom.pbp"
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+TIMER               var word        $62
+PACKAGE             var word        $64
+ARCOPER             var word        $66
+ARCOPER0            var word        $68
+SCoin               var byte        $6A
+SDooBill            var byte        $6B
+SSerTest            var byte        $6C
+SDowUp              var byte        $6D
+SNotch              var byte        $6E
+SStart1_2           var byte        $6F
+SView1_2            var byte        $70
+SView3Tunes         var byte        $71
+SDashpareNc         var byte        $72
+SGear1_2            var byte        $73
+SGear3_4            var byte        $74
+SKeys1_2            var byte        $75
+STemp               var byte        $76     ' Imput sort, Packmsg
+TimerInput          var byte        $77
+TIN0                var byte        $78
+TIN1                var byte        $79
+TIN2                var byte        $7A
+TIN3                var byte        $7B
+
+'************************************
+'*                                  *
+'*          INITIALIZATION          *
+'*                                  *
+'************************************
+'gosub Rrom
+
+LATC.0=1
+Flg=0
+PACKAGE=0
+gosub clear_usb_buffer
+OUTPUTS0 = 0
+OUTPUTS1 = 0
+OUTPUTS2 = 0
+gosub uart_out
+usbinit ' initialise USB...
+
+'************************************
+'*                                  *
+'*          Loop Principal          *
+'*                                  *
+'************************************
+MainLoop:
+    USBService              ' keep connection alive
+    USBBufferCount = 64
+    gosub DoUSBIn
+    if Flg.0=1 then gosub GetData       ' si hay mensaje?
+    if Flg.1=1 then gosub interpreter
+    if flg.3=1 then gosub Seinfo
+     
+    
+    if Flg.2=1 then
+        gosub READAN
+        TimerInput=TimerInput+1
+        if TimerInput> 100 then TimerInput=0 : GOSUB READIN
+        if InCheck <> Check then gosub imputSort
+        
+        if InCheck <> Check then
+            InCheck=Check
+            timer=0
+            gosub PackMessage
+            PACKAGE=PACKAGE+1
+        endif
+        
+        timer=timer+1
+        if timer>500 then timer=0 : Toggle porta.6 : gosub PackMessage : PACKAGE=PACKAGE+1
+    endif
+      
+    goto MainLoop
+    
+imputSort:
+    if TIN0 <> INPUTS0 then
+        if TIN0.0 <> INPUTS0.0 then ' test
+            SSerTest=SSerTest+16
+            endif
+        if TIN0.1 <> INPUTS0.1 then ' coin1
+            SCoin=SCoin+16
+            endif
+        if TIN0.2 <> INPUTS0.2 then ' start1
+            SStart1_2=SStart1_2+16
+            endif
+        if TIN0.3 <> INPUTS0.3 then ' View1
+            SView1_2=SView1_2+16
+            endif
+        if TIN0.4 <> INPUTS0.4 then ' View2
+            STemp=SView1_2
+            Stemp=Stemp+1
+            SView1_2.0=Stemp.0
+            SView1_2.1=Stemp.1
+            SView1_2.2=Stemp.2
+            SView1_2.3=Stemp.3
+            endif
+        if TIN0.5 <> INPUTS0.5 then ' View3
+            STemp=SView3Tunes
+            Stemp=Stemp+1
+            SView3Tunes.0=Stemp.0
+            SView3Tunes.1=Stemp.1
+            SView3Tunes.2=Stemp.2
+            SView3Tunes.3=Stemp.3
+            endif
+        if TIN0.6 <> INPUTS0.6 then ' Tunes
+            SView3Tunes=SView3Tunes+16
+            endif
+        if TIN0.7 <> INPUTS0.7 then ' Gear1
+            SGear1_2=SGear1_2+16
+            endif
+        TIN0 = INPUTS0
+        endif
+        
+    if TIN1 <> INPUTS1 then
+        if tin1.0 <> INPUTS1.0 then ' Gear2
+            STemp=SGear1_2
+            Stemp=Stemp+1
+            SGear1_2.0=Stemp.0
+            SGear1_2.1=Stemp.1
+            SGear1_2.2=Stemp.2
+            SGear1_2.3=Stemp.3
+            endif
+        if tin1.1 <> INPUTS1.1 then ' Gear3
+            SGear3_4=SGear3_4+16
+            endif
+        if tin1.2 <> INPUTS1.2 then ' Gear4
+            STemp=SGear3_4
+            Stemp=Stemp+1
+            SGear3_4.0=Stemp.0
+            SGear3_4.1=Stemp.1
+            SGear3_4.2=Stemp.2
+            SGear3_4.3=Stemp.3
+            endif
+        if tin1.3 <> INPUTS1.3 then ' Dashpare
+            STemp=SDashpareNc
+            Stemp=Stemp+1
+            SDashpareNc.0=Stemp.0
+            SDashpareNc.1=Stemp.1
+            SDashpareNc.2=Stemp.2
+            SDashpareNc.3=Stemp.3
+            endif
+        TIN1 = INPUTS1
+        endif
+        
+    if TIN2 <> INPUTS2 then
+        if TIN2.0 <> INPUTS2.0 then ' service
+            STemp=SSerTest
+            Stemp=Stemp+1
+            SSerTest.0=Stemp.0
+            SSerTest.1=Stemp.1
+            SSerTest.2=Stemp.2
+            SSerTest.3=Stemp.3
+            endif
+        if TIN2.1 <> INPUTS2.1 then ' Bill Tilt
+            SDooBill=SDooBill+16
+            endif
+        if TIN2.2 <> INPUTS2.2 then ' coin2
+            STemp=SCoin
+            Stemp=Stemp+1
+            SCoin.0=Stemp.0
+            SCoin.1=Stemp.1
+            SCoin.2=Stemp.2
+            SCoin.3=Stemp.3
+            endif
+        if TIN2.3 <> INPUTS2.3 then ' start2
+            STemp=SStart1_2
+            Stemp=Stemp+1
+            SStart1_2.0=Stemp.0
+            SStart1_2.1=Stemp.1
+            SStart1_2.2=Stemp.2
+            SStart1_2.3=Stemp.3
+            endif
+        if TIN2.4 <> INPUTS2.4 then
+            SNotch=SNotch+16
+            endif
+        if TIN2.5 <> INPUTS2.5 then
+            STemp=SNotch
+            Stemp=Stemp+1
+            SNotch.0=Stemp.0
+            SNotch.1=Stemp.1
+            SNotch.2=Stemp.2
+            SNotch.3=Stemp.3
+            endif
+        'if TIN2.6 <> INPUTS2.6 then
+        'if TIN2.7 <> INPUTS2.7 then
+        TIN2 = INPUTS2
+        endif
+        
+    if TIN3 <> INPUTS3 then
+        if TIN3.0 <> INPUTS3.0 then ' Up
+            SDowUp=SDowUp+16
+            endif
+        if TIN3.1 <> INPUTS3.1 then ' Down
+            STemp=SDowUp
+            Stemp=Stemp+1
+            SDowUp.0=Stemp.0
+            SDowUp.1=Stemp.1
+            SDowUp.2=Stemp.2
+            SDowUp.3=Stemp.3
+            endif
+        TIN3 = INPUTS3
+        endif
+    
+    return
+    
+PackMessage:
+
+    for UsbTemp=0 to 62         ' Erase data
+        USBBuffer[UsbTemp]= $00
+    next UsbTemp
+    ARCOPER=0
+        
+    USBBuffer[0]=2
+    USBBuffer[1]=PACKAGE.highbyte   ' IdMsg
+    USBBuffer[2]=PACKAGE.lowbyte
+    USBBuffer[3]=SCoin              ' Coin2-Coin1
+    USBBuffer[4]=SDooBill           ' doorspare-Bill
+    USBBuffer[5]=SSerTest           ' Service-Test
+    USBBuffer[6]=SDowUp             ' Down-Up
+    USBBuffer[7]=SNotch             ' notch2-notch1
+    USBBuffer[8]=SStart1_2          ' start2-start1
+    USBBuffer[9]=SView1_2           ' view2-view1
+    USBBuffer[10]=SView3Tunes       ' view3-tunes
+    USBBuffer[11]=SDashpareNc       ' dashspare-unused
+    USBBuffer[12]=SGear1_2          ' gear2-gear1
+    USBBuffer[13]=SGear3_4          ' gear4-gear3
+    
+    Stemp=ANALOG0.highbyte
+    Stemp=Stemp<<4
+    Stemp.0=ANALOG1.8
+    Stemp.1=ANALOG1.9
+    Stemp.2=ANALOG1.10
+    Stemp.3=ANALOG1.11
+    
+    USBBuffer[14]=Stemp             ' wheel HighByte / Gas HighByte
+    
+    Stemp=ANALOG2.highbyte
+    Stemp=Stemp<<4
+    Stemp.0=ANALOG3.8
+    Stemp.1=ANALOG3.9
+    Stemp.2=ANALOG3.10
+    Stemp.3=ANALOG3.11
+    
+    USBBuffer[15]=Stemp             ' ang3_HighByte-ang4_HighByte
+    USBBuffer[16]=ANALOG0.lowbyte   ' wheel low byte
+    USBBuffer[17]=ANALOG1.lowbyte   ' Gas low byte
+    USBBuffer[18]=ANALOG2.lowbyte   ' ang3_LowByte
+    USBBuffer[19]=ANALOG3.lowbyte   ' ang4_LowByte
+    USBBuffer[20]=SKeys1_2          ' Key1-Key2
+    USBBuffer[41]=$01
+    
+    for UsbTemp=0 to 62
+        ARCOPER=ARCOPER+USBBuffer[UsbTemp]
+    next UsbTemp
+    
+    USBcheck=ARCOPER/256
+    ARCOPER0=USBcheck*256
+    USBcheck=ARCOPER-ARCOPER0
+    USBBuffer[63]=USBcheck
+    
+    EPTX=1
+    USBBufferCount = 64
+    gosub DoUSBOut
+    
+    return
+    
+SeInfo:
+    flg.3=0
+    USBcheck=0
+    USBBuffer[0] =1
+    USBBuffer[1]=PACKAGE.highbyte
+    USBBuffer[2]=PACKAGE.lowbyte
+    USBBuffer[4] =$16
+    USBBuffer[5] =$80
+    USBBuffer[6] =$0C
+    USBBuffer[11] =$FF
+    USBBuffer[12] =$FF
+    USBBuffer[13] =$FF
+    USBBuffer[14] =$FF
+    
+    'for UsbTemp=0 to 62
+    '    USBcheck=USBcheck+USBBuffer[UsbTemp]
+    'next UsbTemp
+    ;USBBuffer[63] = $3A'USBcheck
+    
+    for UsbTemp=0 to 62
+        ARCOPER=ARCOPER+USBBuffer[UsbTemp]
+    next UsbTemp
+    
+    USBcheck=ARCOPER/256
+    ARCOPER0=USBcheck*256
+    USBcheck=ARCOPER-ARCOPER0
+    USBBuffer[63]=USBcheck
+    
+    EPTX=1
+    USBBufferCount = 64
+    gosub DoUSBOut
+    PACKAGE=PACKAGE+1
+    return
+
+GetData:
+    Flg.0=0
+    if USBBuffer[63] = USBcheck then        ' Chequear CRC
+        Flg.1=1                             
+    else
+        for UsbTemp=0 to 62
+            USBBuffer[UsbTemp]= $00
+        next UsbTemp 
+    endif
+    return
+
+Interpreter:
+    Flg.1=0
+    
+    if USBBuffer[0]=1 then
+        if USBBuffer[4]=$FF then : Flg.2=1  'Init Tramsmition
+        if USBBuffer[15]=$03 then : Flg.3=1  'Sent Status
+    endif
+    
+    if USBBuffer[0]=2 then
+        OUTPUTS2 = USBBuffer[3]
+    
+        PWM_0_1 = USBBuffer[38]
+        PWM_0 = USBBuffer[39]
+        PWM_1 = USBBuffer[37]
+    
+        PWM_2_3 = USBBuffer[35]
+        PWM_2 = USBBuffer[36]
+        PWM_3 = USBBuffer[34]
+    
+        PWM_4_5 = USBBuffer[32]
+        PWM_4 = USBBuffer[33]
+        PWM_5 = USBBuffer[31]
+    
+        PWM_6_7 = USBBuffer[29]
+        PWM_6 = USBBuffer[30]
+        PWM_7 = USBBuffer[28]
+    
+        PWM_8_9 = USBBuffer[26]
+        PWM_8 = USBBuffer[27]
+        PWM_9 = USBBuffer[25]
+    
+        PWM_10_11 = USBBuffer[23]
+        PWM_10 = USBBuffer[24]
+        PWM_11 = USBBuffer[22]
+    
+        PWM_12_13 = USBBuffer[20]
+        PWM_12 = USBBuffer[21]
+        PWM_13 = USBBuffer[19]
+    
+        PWM_14_15 = USBBuffer[17]
+        PWM_14 = USBBuffer[18]
+        PWM_15 = USBBuffer[16]
+        gosub out_function
+    endif
+    gosub clear_usb_buffer
+    return
+

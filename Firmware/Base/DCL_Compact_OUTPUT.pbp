@@ -1,0 +1,349 @@
+'****************************************************************
+'*  Name    : R_IO_OUTPUT.pbp                                   *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 04/04/2026                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'*********** INPUTS ************
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+PWM_0_1    var byte        $9C
+PWM_0      var byte        $9D
+PWM_1      var byte        $9E
+PWM_2_3    var byte        $9F
+PWM_2      var byte        $A0
+PWM_3      var byte        $A1
+PWM_4_5    var byte        $A2
+PWM_4      var byte        $A3
+PWM_5      var byte        $A4
+PWM_6_7    var byte        $A5
+PWM_6      var byte        $A6
+PWM_7      var byte        $A7
+PWM_8_9    var byte        $A8
+PWM_8      var byte        $A9
+PWM_9      var byte        $AA
+PWM_10_11  var byte        $AB
+PWM_10     var byte        $AC
+PWM_11     var byte        $AD
+PWM_12_13  var byte        $AE
+PWM_12     var byte        $AF
+PWM_13     var byte        $B0
+PWM_14_15  var byte        $B1
+PWM_14     var byte        $B2
+PWM_15     var byte        $B3
+
+OUTPUTS0    var byte            $B4
+OUTPUTS1    var byte            $B5
+OUTPUTS2    var byte            $B6
+outbit      var bit
+
+PWM_temp    var word            $B7
+
+Goto output_function_end	' Skip over all of the output code
+
+'************************************
+'*                                  *
+'*          Temporal logic          *
+'*                                  *
+'************************************
+out_function:
+            
+    'ASM
+    '    movf    _PWM_0, W
+    '    movwf   _PWM_temp
+    '    swapf   _PWM_0_1, W
+    '    andlw   0Fh
+    '    movwf   _PWM_temp+1
+    'ENDASM
+    
+    'ASM
+    '    movf    _PWM_1, W
+    '    movwf   _PWM_temp
+    '    movf    _PWM_0_1, W
+    '    andlw   0Fh
+    '    movwf   _PWM_temp+1
+    'ENDASM
+    
+    OUTPUTS0 = 0
+    OUTPUTS1 = 0
+    
+    'PWM0
+    ASM
+        movf    _PWM_0, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_0_1, W
+        movf    _PWM_0_1, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM 
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM1
+    ASM
+        movf    _PWM_1, W
+        movwf   _PWM_temp
+        ;movf    _PWM_0_1, W
+        swapf   _PWM_0_1, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM2
+    ASM
+        movf    _PWM_2, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_2_3, W
+        movf    _PWM_2_3, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM3
+    ASM
+        movf    _PWM_3, W
+        movwf   _PWM_temp
+        ;movf    _PWM_2_3, W
+        swapf   _PWM_2_3, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM4
+    ASM
+        movf    _PWM_4, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_4_5, W
+        movf    _PWM_4_5, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM5
+    ASM
+        movf    _PWM_5, W
+        movwf   _PWM_temp
+        ;movf    _PWM_4_5, W
+        swapf   _PWM_4_5, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM6
+    ASM
+        movf    _PWM_6, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_6_7, W
+        movf    _PWM_6_7, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    OUTPUTS0=OUTPUTS0>>1
+    
+    'PWM7
+    ASM
+        movf    _PWM_7, W
+        movwf   _PWM_temp
+        ;movf    _PWM_6_7, W
+        swapf   _PWM_6_7, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS0.7 =outbit
+    
+    'PWM8
+    ASM
+        movf    _PWM_8, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_8_9, W
+        movf    _PWM_8_9, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM9
+    ASM
+        movf    _PWM_9, W
+        movwf   _PWM_temp
+        ;movf    _PWM_8_9, W
+        swapf   _PWM_8_9, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM10
+    ASM
+        movf    _PWM_10, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_10_11, W
+        movf    _PWM_10_11, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM11
+    ASM
+        movf    _PWM_11, W
+        movwf   _PWM_temp
+        ;movf    _PWM_10_11, W
+        swapf   _PWM_10_11, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM12
+    ASM
+        movf    _PWM_12, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_12_13, W
+        movf    _PWM_12_13, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM13
+    ASM
+        movf    _PWM_13, W
+        movwf   _PWM_temp
+        ;movf    _PWM_12_13, W
+        swapf   _PWM_12_13, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM14
+    ASM
+        movf    _PWM_14, W
+        movwf   _PWM_temp
+        ;swapf   _PWM_14_15, W
+        movf    _PWM_14_15, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    OUTPUTS1=OUTPUTS1>>1
+    
+    'PWM15
+    ASM
+        movf    _PWM_15, W
+        movwf   _PWM_temp
+        ;movf    _PWM_14_15, W
+        swapf   _PWM_14_15, W
+        
+        andlw   0Fh
+        movwf   _PWM_temp+1
+    ENDASM
+    
+    gosub calculo
+    OUTPUTS1.7 =outbit
+    gosub uart_out         
+    return
+
+calculo:
+    IF PWM_temp > 0 THEN
+        outbit=1
+    ELSE
+        outbit=0
+    ENDIF
+    return
+    
+uart_out:
+    high portd.0
+    high portd.1
+    Shiftout  portd.3 , portd.1, 5, [OUTPUTS2,OUTPUTS1,OUTPUTS0]
+    high portd.2
+    pauseus 2
+    low portd.2
+    pauseus 360
+    return
+
+'************************************
+'*                                  *
+'*            PWM output            *
+'*                                  *
+'************************************
+
+output_function_end			' End of skipped over output code

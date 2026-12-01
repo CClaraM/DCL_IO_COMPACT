@@ -1,0 +1,530 @@
+
+	NOLIST
+; PICBASIC PRO(TM) Compiler 3.0.7.1, (c) 1998, 2013 microEngineering Labs, Inc. All Rights Reserved. 
+
+LABEL?L macro Label
+        RST?RP
+    ifdef PM_USED
+        LALL
+Label
+        XALL
+    else
+Label
+    endif
+    endm
+
+AIN?CBB macro Cin, Bout, Bndx
+	MOVE?BA	Bndx
+        addlw   low (Bout)
+        movwf   FSR0L
+	movlw	(Bout) >> 8
+	clrf	FSR0H
+	addwfc	FSR0H, F
+        MOVE?CB Cin, INDF0
+    endm
+
+AOUT?BBB macro Bin, Bndx, Bout
+        MOVE?BA Bndx
+        addlw   low (Bin)
+        movwf   FSR0L
+	movlw	(Bin) >> 8
+	clrf	FSR0H
+	addwfc	FSR0H, F
+        MOVE?BB INDF0, Bout
+    endm
+
+ADD?BBB macro Bin1, Bin2, Bout
+    if ((Bout) == (Bin1))
+        MOVE?BA Bin2
+        CHK?RP  Bin1
+        addwf   Bin1, F
+    else
+      if ((Bout) == (Bin2))
+        MOVE?BA Bin1
+        CHK?RP  Bin2
+        addwf   Bin2, F
+      else
+        MOVE?BA Bin1
+        CHK?RP  Bin2
+        addwf   Bin2, W
+        MOVE?AB Bout
+      endif
+    endif
+    endm
+
+ADD?BBW macro Bin1, Bin2, Wout
+        MOVE?BA Bin1
+        CHK?RP  Bin2
+        addwf   Bin2, W
+        MOVE?AW Wout
+        rlcf    (Wout) + 1, F
+    endm
+
+ADD?BCB macro Bin, Cin, Bout
+    if ((Bout) == (Bin))
+      if ((Cin) == 1)
+        CHK?RP  Bout
+        incf    Bout, F
+      else
+        movlw   Cin
+        CHK?RP  Bin
+        addwf   Bin, F
+      endif
+    else
+      if ((Cin) == 1)
+        CHK?RP  Bin
+        incf    Bin, W
+        MOVE?AB Bout
+      else
+        movlw   Cin
+        CHK?RP  Bin
+        addwf   Bin, W
+        MOVE?AB Bout
+      endif
+    endif
+    endm
+
+ADD?WBW macro Win, Bin, Wout
+        MOVE?BA Bin
+    if ((Wout) == (Win))
+        CHK?RP  Wout
+        addwf   Wout, F
+	clrf	WREG
+	addwfc	(Wout) + 1, F
+    else
+        CHK?RP  Win
+        addwf   Win, W
+        MOVE?AB Wout
+        clrf    WREG
+        CHK?RP  Win
+        addwfc  (Win) + 1, W
+        MOVE?AB (Wout) + 1
+    endif
+    endm
+
+ADD?WCW macro Win, Cin, Wout
+    if ((Wout) == (Win))
+        CHK?RP  Wout
+      if ((Cin) == 1)
+        incf    Wout, F
+      else  
+        movlw   low (Cin)
+        addwf   Wout, F
+      endif
+        movlw   (Cin) >> 8
+        addwfc  (Wout) + 1, F
+    else
+        CHK?RP  Win
+      if ((Cin) == 1)
+        incf    Win, W
+      else
+        movlw   low (Cin)
+        addwf   Win, W
+      endif
+        MOVE?AB Wout
+        movlw   (Cin) >> 8
+        CHK?RP  Win
+        addwfc  (Win) + 1, W
+        MOVE?AB (Wout) + 1
+    endif
+    endm
+
+DIV?WCB macro Win, Cin, Bout
+    if ((Cin) == 2)
+        CHK?RP  Win
+        rrcf    (Win) + 1, W
+        rrcf    Win, W
+        MOVE?AB Bout
+    else
+        MOVE?WW Win, R0
+        MOVE?CW Cin, R1
+        L?CALL  DIV
+        MOVE?AB Bout
+    endif
+    endm
+DIV_USED = 1
+
+MUL?BCW macro Bin, Cin, Wout
+        MOVE?BW Bin, R3
+        MOVE?CW Cin, R1
+        L?CALL  MUL
+        MOVE?AWW R2, Wout
+    endm
+MUL_USED = 1
+
+SUB?WWB macro Win1, Win2, Bout
+        MOVE?BA Win2
+        CHK?RP  Win1
+        subwf   Win1, W
+        MOVE?AB Bout
+    endm
+
+NOT?TT macro Regin, Bitin, Regout, Bitout
+        CHK?RP  Regin
+        clrf    WREG
+        btfss   Regin, Bitin
+        addlw   1
+        CHK?RP  Regout
+        btfsc   STATUS, Z
+        bcf     Regout, Bitout
+        btfss   STATUS, Z
+        bsf     Regout, Bitout
+    endm
+
+CMPEQ?BBL macro Bin1, Bin2, Label
+        CLRWDT?
+        MOVE?BA Bin1
+        CHK?RP  Bin2
+        subwf   Bin2, W
+        BIT?GOTO 1, STATUS, Z, Label
+    endm
+
+CMPEQ?TTL macro Regin1, Bitin1, Regin2, Bitin2, Label
+        CLRWDT?
+        clrf    WREG
+        CHK?RP  Regin1
+        btfsc   Regin1, Bitin1
+        addlw   1
+        CHK?RP  Regin2
+        btfsc   Regin2, Bitin2
+        sublw   1
+        BIT?GOTO 1, STATUS, Z, Label
+    endm
+
+CMPEQ?WWL macro Win1, Win2, Label
+        MOVE?WW Win1, R0
+        MOVE?WWA Win2, R1
+        L?CALL  CMPEQ
+        BIT?GOTO 0, STATUS, Z, Label
+    endm
+CMPEQ_USED = 1
+
+CMPGT?BCL macro Bin, Cin, Label
+    if ((Cin) < 0)
+        L?GOTO  Label
+    else
+      if ((Cin) < 0ffh)
+        CLRWDT?
+        MOVE?CA (Cin) + 1
+        CHK?RP  Bin
+        subwf   Bin, W
+        BIT?GOTO 1, STATUS, C, Label
+      endif
+    endif
+    endm
+
+CMPLE?BCL macro Bin, Cin, Label
+    if ((Cin) >= 0ffh)
+        L?GOTO  Label
+    else
+      if ((Cin) >= 0)
+        CLRWDT?
+        MOVE?CA (Cin) + 1
+        CHK?RP  Bin
+        subwf   Bin, W
+        BIT?GOTO 0, STATUS, C, Label
+      endif
+    endif
+    endm
+
+CMPLE?WCL macro Win, Cin, Label
+    if ((Cin) >= 0ffffh)
+        L?GOTO  Label
+    else
+      if ((Cin) >= 0)
+        MOVE?WW Win, R0
+        MOVE?CB (Cin) >> 8, R1 + 1
+        MOVE?CA low (Cin)
+        L?CALL  CMPLE
+        BIT?GOTO 0, STATUS, Z, Label
+      endif
+    endif
+    endm
+CMPLE_USED = 1
+
+CMPNE?BBL macro Bin1, Bin2, Label
+        CLRWDT?
+        MOVE?BA Bin1
+        CHK?RP  Bin2
+        subwf   Bin2, W
+        BIT?GOTO 0, STATUS, Z, Label
+    endm
+
+CMPNE?BCL macro Bin, Cin, Label
+    if (((Cin) > -100h) & ((Cin) < 100h))
+        CLRWDT?
+        MOVE?BA Bin
+        sublw   Cin
+        BIT?GOTO 0, STATUS, Z, Label
+    else
+        L?GOTO  Label
+    endif
+    endm
+
+CMPNE?TCL macro Regin, Bitin, Cin, Label
+    if ((Cin) == 0)
+        CLRWDT?
+        BIT?GOTO 1, Regin, Bitin, Label
+    else
+      if ((Cin) == 1)
+        CLRWDT?
+        BIT?GOTO 0, Regin, Bitin, Label
+      else
+        L?GOTO  Label
+      endif
+    endif
+    endm
+
+SHIFTL?BCB macro Bin, Cin, Bout
+    if ((Cin) == 1)
+        bcf     STATUS, C
+      if ((Bout) == (Bin))
+        CHK?RP  Bout
+        rlcf    Bout, F
+      else
+        CHK?RP  Bin
+        rlcf    Bin, W
+        MOVE?AB Bout
+      endif
+    else
+        MOVE?BB Bin, R0
+        movlw   Cin
+        L?CALL  SHIFTL
+        MOVE?AB Bout
+    endif
+    endm
+SHIFTL_USED = 1
+
+SHIFTL?WCW macro Win, Cin, Wout
+    if ((Cin) == 1)
+        bcf     STATUS, C
+      if ((Wout) == (Win))
+        CHK?RP  Wout
+        rlcf    Wout, F
+        rlcf    Wout + 1, F
+      else
+        CHK?RP  Win
+        rlcf    Win, W
+        MOVE?AB Wout
+        CHK?RP  Win
+        rlcf    Win + 1, W
+        MOVE?AB Wout + 1
+      endif
+    else
+        MOVE?WW Win, R0
+        movlw   Cin
+        L?CALL  SHIFTL
+        MOVE?AWW R0, Wout
+    endif
+    endm
+SHIFTL_USED = 1
+
+SHIFTR?BCB macro Bin, Cin, Bout
+    if ((Cin) == 1)
+        bcf     STATUS, C
+      if ((Bout) == (Bin))
+        CHK?RP  Bout
+        rrcf    Bout, F
+      else
+        CHK?RP  Bin
+        rrcf    Bin, W
+        MOVE?AB Bout
+      endif
+    else
+        MOVE?BW Bin, R0
+        movlw   Cin
+        L?CALL  SHIFTR
+        MOVE?AB Bout
+    endif
+    endm
+SHIFTR_USED = 1
+
+ASM? macro
+        RST?RP
+    endm
+
+CLEAR? macro
+    local loop
+      ifdef USE_LFSR
+        lfsr    0, RAM_END
+      else
+	MOVE?CW	RAM_END, FSR0L
+      endif
+loop    clrf    POSTDEC0
+        movf    FSR0L, W
+        iorwf   FSR0H, W
+        bnz     loop
+        clrf    INDF0
+    endm
+CLEAR_USED = 1
+
+ENDASM? macro
+    endm
+
+GOSUB?L macro Label
+    local dlabel
+    ifdef DEBUG_STACK
+        CHK?RP  DEBUG_STACK
+      ifdef DEBUG_STACK_ADDR
+        bcf     STATUS, C
+        rlcf    DEBUG_STACK, W
+        addlw   DEBUG_STACK_ADDR
+        movwf   FSR0L
+        clrf    FSR0H
+        movlw   low (dlabel)
+        movwf   POSTINC0
+        movlw   high (dlabel)
+        movwf   INDF0
+      endif
+        incf    DEBUG_STACK, F
+    endif
+        L?CALL  Label
+dlabel
+    endm
+
+GOTO?L macro Label
+        L?GOTO  Label
+    endm
+
+HIGH?T macro Regin, Bitin
+        MOVE?CT 1, Regin, Bitin
+        MOVE?CT 0, ((Regin) + 12h), Bitin
+    endm
+
+LOW?T macro Regin, Bitin
+        MOVE?CT 0, Regin, Bitin
+        MOVE?CT 0, ((Regin) + 12h), Bitin
+    endm
+
+NEXT?BCL macro Bin, Cin, Label
+    if ((Cin) == 1)
+        CHK?RP  Bin
+        incf    Bin, F
+    else
+        movlw	Cin
+        CHK?RP  Bin
+        addwf   Bin, F
+    endif
+    if ((Cin) <= 255)
+        BIT?GOTO 0, STATUS, C, Label
+    endif
+    endm
+
+PAUSEUS?C macro Cin
+    if (((Cin) >> 8) == 0)
+        movlw   Cin
+        L?CALL  PAUSEUS
+    else
+        MOVE?CB (Cin) >> 8, R0 + 1
+        MOVE?CA low (Cin)
+        L?CALL  PAUSEUSL
+    endif
+    endm
+PAUSEUS_USED = 1
+
+READADDRESS?C macro Cin
+    ifdef EEADRH
+        MOVE?CW (Cin) & 0ffffh, EEADR
+    else
+        MOVE?CB Cin, EEADR
+    endif
+    endm
+
+READ?B macro Bout
+        L?CALL  READ
+        MOVE?AB Bout
+    endm
+READ_USED = 1
+
+RETURN? macro
+    ifdef DEBUG_STACK
+        CHK?RP  DEBUG_STACK
+        decf    DEBUG_STACK, F
+    endif
+        RST?RP
+        return
+    endm
+
+SHIFTCLOCK?T macro Regin, Bitin
+        BIT?R2  Regin, Bitin
+    endm
+
+SHIFTDATA?T macro Regin, Bitin
+        BIT?R1  Regin, Bitin
+    endm
+
+SHIFTMODE?C macro Cin
+        MOVE?CB Cin, GOP
+    endm
+
+SHIFTOUT?BC macro Bin, Cin
+        MOVE?BW Bin, R0
+    if ((Cin) == 8)
+        L?CALL  SHIFTOUT8
+    else
+        movlw   Cin
+        L?CALL  SHIFTOUT
+    endif
+    endm
+SHIFTOUT_USED = 1
+
+TOGGLE?T macro Regin, Bitin
+        BIT?FLIP Regin, Bitin
+        MOVE?CT 0, ((Regin) + 12h), Bitin
+    endm
+
+USBINIT? macro
+  ifdef USE_USB_BUS_SENSE_IO
+	tris_usb_bus_sense = 1	; Set to input
+  endif
+  ifdef USE_SELF_POWER_SENSE_IO
+	tris_self_power = 1	; Set to input
+  endif
+	L?CALL	USBDeviceInit	; Finish initialization
+	L?CALL	DUNN		; Do our cleanup
+    endm
+DUNN_USED = 1
+
+USBSERVICE? macro
+        L?CALL	USBDeviceTasks	; Interrupt or polling method
+	L?CALL	DUNN		; Do our cleanup
+    endm
+DUNN_USED = 1
+
+USBIN?CBBL macro Endpoint, Buffer, Length, Label
+	MOVE?CB	Endpoint, FSR0L	; Store Endpoint number
+	lfsr	1, Buffer	; Point to Buffer
+	MOVE?BA	Length		; Max allowed length to W
+	L?CALL	GetUSB		; Do the get
+	L?CALL	DUNN		; Do our cleanup
+	MOVE?AB	Length		; Store number of bytes received
+	BIT?GOTO 0, STATUS, C, Label	; If nothing received then jump to Label
+    endm
+DUNN_USED = 1
+
+USBOUT?BBBL macro Endpoint, Buffer, Length, Label
+	MOVE?BB	Endpoint, FSR0L	; Store Endpoint number
+	lfsr	1, Buffer	; Point to Buffer
+	MOVE?BA	Length		; Get number of bytes to send
+	L?CALL	PutUSB		; Send them
+	L?CALL	DUNN		; Do our cleanup
+ 	BIT?GOTO 0, STATUS, C, Label	; If can't send then jump to Label
+    endm
+DUNN_USED = 1
+
+WRITEADDRESS?C macro Cin
+    ifdef EEADRH
+        MOVE?CW (Cin) & 0ffffh, EEADR
+    else
+        MOVE?CB Cin, EEADR
+    endif
+    endm
+
+WRITE?B macro Bin
+        MOVE?BA Bin
+        L?CALL  WRITE
+    endm
+WRITE_USED = 1
+
+
+	LIST
