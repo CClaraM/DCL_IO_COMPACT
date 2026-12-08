@@ -1,0 +1,55 @@
+'****************************************************************
+'*  Name    : DCL_Compact_Config.pbp                            *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+#CONFIG
+    CONFIG PLLSEL = PLL3X           ;3x clock multiplier
+    CONFIG CFGPLLEN = ON            ;PLL Enabled
+    CONFIG CPUDIV = NOCLKDIV	    ;CPU uses system clock (no divide)
+    CONFIG LS48MHZ = SYS48X8	    ;System clock at 48 MHz, USB clock divider is set to 8
+    CONFIG FOSC = INTOSCIO          ;Internal oscillator
+    CONFIG PCLKEN = OFF             ;Primary oscillator shutdown firmware controlled
+    CONFIG FCMEN = OFF              ;Fail-Safe Clock Monitor disabled
+    CONFIG IESO = OFF               ;Oscillator Switchover mode disabled
+    CONFIG nPWRTEN = ON             ;Power up timer enabled
+    CONFIG BOREN = ON               ;BOR controlled by firmware (SBOREN is enabled)
+    CONFIG BORV = 190               ;BOR set to 1.9V nominal
+    CONFIG nLPBOR = OFF             ;Low-Power Brown-out Reset disabled
+    CONFIG WDTEN = ON               ;WDT enabled in hardware (SWDTEN ignored)
+    CONFIG WDTPS = 512              ;1:512
+    CONFIG CCP2MX = RC1             ;CCP2 input/output is multiplexed with RC1
+    CONFIG PBADEN = OFF             ;PORTB&lt;5:0> pins are configured as digital I/O on Reset
+    CONFIG T3CMX = RC0              ;T3CKI function is on RC0
+    CONFIG SDOMX = RB3              ;SDO function is on RB3
+    CONFIG MCLRE = OFF              ;MCLR pin enabled; RE3 input disabled
+    CONFIG STVREN = ON              ;Stack full/underflow will cause Reset
+    CONFIG LVP = OFF                ;Single-Supply ICSP disabled
+    CONFIG XINST = OFF              ;Instruction set extension and Indexed Addressing mode disabled
+    CONFIG ICPRT = ON               ;ICPORT enabled
+    CONFIG CP0 = OFF	    ;Block 0 is not code-protected
+    CONFIG CP1 = OFF	    ;Block 1 is not code-protected
+    CONFIG CP2 = OFF	    ;Block 2 is not code-protected
+#ENDCONFIG
+
+DEFINE OSC 48
+
+OSCCON.4=1
+OSCCON.5=1
+OSCCON.6=1
+
+
+Goto config_function_end	' Skip over all of the config code
+'************************************
+'*                                  *
+'*          INITIALIZATION          *
+'*                                  *
+'************************************
+
+config_function_end			' End of skipped over config code

@@ -1,0 +1,128 @@
+'****************************************************************
+'*  Name    : UsbCfg.pbp                                        *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'************************************
+'*                                  *
+'*            USB CONFIG            *
+'*                                  *
+'************************************
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+define	USB_EP0_BUFF_SIZE    8         ; 8, 16, 32, or 64
+define	USB_MAX_NUM_INT      1       ; For tracking Alternate Setting
+define	USB_MAX_EP_NUMBER    4        ; number of endpoints used by configuration 1 UEP1, UEP2, UEP3
+define	NUM_INTERFACES       2        ; Interfaces assigned to configuration 1
+
+; HID 0
+; Endpoints Allocation
+define	INTF0_ID                 0 ; bInterfaceNumber 0x00 ID InterFace
+define  EP_USE_0                 1 ; bNumEndpoints
+define	INTF0_EP                 1 ; bEndpointAddress
+
+define	INTF0_OUT_EP_SIZE      8
+define	INTF0_IN_EP_SIZE       8
+
+; Device 1
+; Endpoints Allocation
+define INTF1_ID             1 ; bInterfaceNumber 0x01 ID InterFace
+define EP_USE_1             3 ; bNumEndpoints
+define INTF1_EP             2 ; bEndpointAddress
+define INTF2_EP             3 ; bEndpointAddress
+define INTF3_EP             4 ; bEndpointAddress
+define INTF1_OUT_EP_SIZE    64
+define INTF1_IN_EP_SIZE     64
+define INTF2_OUT_EP_SIZE    64
+define INTF2_IN_EP_SIZE     64
+define INTF3_OUT_EP_SIZE    64
+define INTF3_IN_EP_SIZE     64
+
+DEFINE USB_VENDORID    3184;    ; 0C70h	MCT Elektronikladen
+DEFINE USB_PRODUCTID   1911;    ; 0777h
+
+;define USB_SERIAL  "xxxxxxx"    ;Serial String
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+USBBufferSizeMax        con 64  ' maximum buffer size
+USBBufferSizeTX0        con 7  ' output
+USBBufferSizeTX1        con 64  ' output
+USBBufferSizeRX         con 64  ' input
+
+EPTX                var byte            $BC     ;EndPoint I/O
+USBBufferCount      Var Byte            $BD     ;Size Buffer
+USBBuffer           Var Byte[64]        $BE     ;Buffer Usb
+usb_arc             var bit
+
+Goto usbCfg_function_end	' Skip over all of the usbCfg code
+
+' ************************************************************
+' * wait for USB interface to attach                         *
+' ************************************************************
+DoUSBOut:
+    USBService                                    ' keep connection alive
+    USBOut EPTX, USBBuffer, USBBufferCount, DoUSBOut ' if bus available, transmit data
+    USBBuffer[0]=0
+    USBBuffer[1]=0
+    USBBuffer[2]=0
+    USBBuffer[3]=0
+    USBBuffer[4]=0
+    USBBuffer[5]=0
+    USBBuffer[6]=0
+    USBBuffer[7]=0
+    Toggle porta.6
+    'Toggle portC.0
+    return
+
+DoUSBIn:
+    usb_arc=1
+    USBService                                    ' keep connection alive
+    USBIn 3, USBBuffer, USBBufferCount, ARCUSB   ' read data, if available
+    
+    'if USBBuffer[0]=3 and INPUTS0.5=1 and INPUTS0.0=1 then
+    '    if USBBuffer[1]=1 then
+    '        'CONFIG = 10
+    '        CONFIG.0 = 0
+    '        CONFIG.1 = 1
+    '        CONFIG.2 = 0
+    '        CONFIG.3 = 1
+    '    else
+    '        'CONFIG = 9
+    '        CONFIG.0 = 1
+    '        CONFIG.1 = 0
+    '        CONFIG.2 = 0
+    '        CONFIG.3 = 1
+    '    endif
+    '    gosub Wrom
+    'endif
+    'USBBuffer[0]=0
+    'USBBuffer[1]=0
+    'USBBuffer[2]=0
+    'USBBuffer[3]=0
+    'USBBuffer[4]=0
+    'USBBuffer[5]=0
+    'USBBuffer[6]=0
+    'USBBuffer[7]=0
+    return
+    
+ARCUSB:
+    usb_arc=0
+return
+
+usbCfg_function_end			' End of skipped over usbCfg code

@@ -1,0 +1,245 @@
+'****************************************************************
+'*  Name    : GHA_INPUT.pbp                                     *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'*********** INPUTS ************
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+;ANVAL           con 32
+;ANTEMPD         var byte        $A6
+;ANFLAG          var byte        $A7
+ANALOG0         var word        '$A8
+ANALOG1         var word        '$A9
+ANALOG2         var word        '$AA
+ANALOG3         var word        '$AB
+ANALOG4         var word
+ANALOG5         var word
+ANALOG6         var word
+ANALOG7         var word
+;READAX          var word        $AC
+;READAY          var word        $AE
+;READAZ          var word        $B0
+;READAG0         var word        $B2
+;ANTEMP          var word        $B4
+CurAng              var byte        '$9A
+AngStep             var byte        '$9B
+
+; Declaraci?n de variables para acumulaci?n
+
+; Variables para almacenar los offsets (resultado de la calibraci?n)
+
+INPUTS0         var byte        $B6
+INPUTS1         var byte        $B7
+InCheck         var word        $B8
+Checkt          var word        $BA
+
+'************************************
+'*                                  *
+'*            I/O Config            *
+'*                                  *
+'************************************
+
+ANSELA =%00100000
+ANSELB =%00000000
+ANSELC =%00000000
+ANSELD =%00000000
+ANSELE =%001
+ADCON0=%00000000
+ADCON1=%00000000
+ADCON2=%10101110
+TRISA =%11100111
+TRISB=%11111111
+TRISC=%11111011
+TRISD=%11111111
+TRISE=%1111
+'************************************
+'*                                  *
+'*            I/O Config            *
+'*                                  *
+'************************************
+
+Goto input_function_end	' Skip over all of the usbCfg code
+
+'************************************
+'*                                  *
+'*       Read Digital Inputs        *
+'*                                  *
+'************************************
+READIN:
+              
+    return
+
+'************************************
+'*                                  *
+'*          Slow_inputs             *
+'*                                  *
+'************************************
+Slow_input:
+
+;---------------select inpu A---------------    
+       
+    INPUTS0.0 = PORTD.4    ' SW_
+    INPUTS0.1 = PORTD.5    ' SW_
+    INPUTS0.2 = PORTD.6    ' SW_
+    INPUTS0.3 = PORTD.7    ' SW_
+    
+    INPUTS1.0 = PORTD.0    ' SW_
+    INPUTS1.1 = PORTD.1    ' SW_
+    INPUTS1.2 = PORTD.2    ' SW_
+    INPUTS1.3 = PORTD.3    ' SW_
+    
+    
+    LATC.2=1
+    pauseus 1 'HC257 PAUSEUS 1
+    
+;---------------select inpu B---------------
+
+    INPUTS0.4 = PORTD.4    ' SW_
+    INPUTS0.5 = PORTD.5    ' SW_
+    INPUTS0.6 = PORTD.6    ' SW_
+    INPUTS0.7 = PORTD.7    ' SW_
+    
+    INPUTS1.4 = PORTD.0    ' SW_
+    INPUTS1.5 = PORTD.1    ' SW_
+    INPUTS1.6 = PORTD.2    ' SW_
+    INPUTS1.7 = PORTD.3    ' SW_
+    LATC.2=0
+    
+    return
+'************************************
+'*                                  *
+'*           Anolog input           *
+'*                                  *
+'************************************
+READAN:
+    if ADCON0.1=0 then
+        select case CurAng
+            case 0
+                if AngStep=0 then
+                    ADCON0=%00010001
+                    LATA.3=0    's1
+                    LATA.4=0    's0
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG0.highbyte=ADRESH
+                    ANALOG0.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=1
+                endif
+            case 1
+                if AngStep=0 then
+                    ADCON0=%00010101
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG1.highbyte=ADRESH
+                    ANALOG1.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=2
+                endif
+            case 2
+                if AngStep=0 then
+                    ADCON0=%00010001
+                    LATA.3=0
+                    LATA.4=1
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG2.highbyte=ADRESH
+                    ANALOG2.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=3
+                endif
+            case 3
+                if AngStep=0 then
+                    ADCON0=%00010101
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG3.highbyte=ADRESH
+                    ANALOG3.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=4
+                endif
+            case 4
+                if AngStep=0 then
+                    ADCON0=%00010001
+                    LATA.3=1
+                    LATA.4=0
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG4.highbyte=ADRESH
+                    ANALOG4.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=5
+                endif
+            case 5
+                if AngStep=0 then
+                    ADCON0=%00010101
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG5.highbyte=ADRESH
+                    ANALOG5.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=6
+                endif
+            case 6
+                if AngStep=0 then
+                    ADCON0=%00010001
+                    LATA.3=1
+                    LATA.4=1
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG6.highbyte=ADRESH
+                    ANALOG6.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=7
+                endif
+            case 7
+                if AngStep=0 then
+                    ADCON0=%00010101
+                    ADCON0.1=1
+                    AngStep=1
+                else    
+                    ANALOG7.highbyte=ADRESH
+                    ANALOG7.lowbyte=ADRESL
+                    ADCON0.0=0
+                    AngStep=0
+                    CurAng=0
+                endif
+        end select 
+    endif
+    
+    return
+
+input_function_end			' End of skipped over usbCfg code
+

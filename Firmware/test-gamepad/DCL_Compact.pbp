@@ -1,0 +1,130 @@
+'****************************************************************
+'*  Name    : DCL_Compact.BAS                                      *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 14/02/2025                                        *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+
+'''''''''''''''''''''''''''''''''''''''''''''
+'                                           '
+'       DATA MEMORY MAP FOR PIC18FXX50      '
+'                                           '
+'''''''''''''''''' Bank_0 '''''''''''''''''''
+'
+'       Acces RAM               000h - 05Fh
+'       General Purpose RAM     060h - 0FFh
+'
+'       Config                  060h - 061h
+'       MAIN                    062h - 07Fh
+'       R_IO_INPUT              080h - 09Bh
+'       R_IO_OUTPUT             09Ch - 0B6h
+'       Usb_Cfg                 0BCh - 0FFh       
+'
+
+'
+'***************** Bank_1 *******************
+'
+'       General Purpose RAM     100h - 1FFh
+'
+'*************** Bank_2 *********************
+'
+'       General Purpose RAM     200h - 2FFh
+'
+'*************** Bank_3 *********************
+'
+'       General Purpose RAM     300h - 3FFh
+'
+'********************************************
+CLEAR
+
+'************************************
+'*                                  *
+'*           Definiciones           *
+'*                                  *
+'************************************
+
+include "DCL_Compact_Config.pbp"
+'include "CustomI2C.pbp"
+INCLUDE "DCL_Compact_INPUT.pbp"
+'INCLUDE "DCL_Compact_OUTPUT.pbp"
+Include "DCL_Compact_desc.pbp"	' Include the GENERIC descriptors
+INCLUDE "UsbCfg.pbp"
+'include "DCL_Compact_Rom.pbp"
+
+'************************************
+'*                                  *
+'*            Vars Cons             *
+'*                                  *
+'************************************
+
+TIMER       var word
+TIMER_1     var word
+
+'************************************
+'*                                  *
+'*          INITIALIZATION          *
+'*                                  *
+'************************************
+
+usbinit ' initialise USB...
+
+'************************************
+'*                                  *
+'*          Loop Principal          *
+'*                                  *
+'************************************
+MainLoop:
+    USBService              ' keep connection alive
+    USBBufferCount = USBBufferSizeRX
+    gosub DoUSBIn
+    'GOSUB READIN
+    gosub Slow_input
+    gosub READAN
+    'if timer_1>450 then : timer_1=0 : gosub READAN
+    'if InCheck <> Checkt then timer=0 : InCheck = Checkt : gosub PackMessage
+    timer=timer+1
+    'timer_1=timer_1+1
+    if timer>1000 then
+        timer=0  
+        gosub PackMessage
+        'toggle portc.6
+        'if i2cError=1 then  toggle PORTC.2
+    endif
+    
+    goto MainLoop
+    
+PackMessage:
+    USBBuffer[0]=ANALOG0.lowbyte
+    USBBuffer[1]=ANALOG1.lowbyte
+    USBBuffer[2]=ANALOG2.lowbyte
+    USBBuffer[3]=ANALOG3.lowbyte
+    USBBuffer[4]=ANALOG4.lowbyte
+    
+    USBBuffer.0(40) = 0
+    USBBuffer.0(41) = 0
+    USBBuffer.0(42) = 0
+    USBBuffer.0(43) = 0  
+    
+    USBBuffer.0(44) = INPUTS0.0     ' SW_
+    USBBuffer.0(45) = INPUTS0.1     ' SW_
+    USBBuffer.0(47) = INPUTS0.2     ' SW_
+    USBBuffer.0(46) = INPUTS0.3     ' SW_
+    USBBuffer.0(48) = INPUTS0.4     ' SW_
+    USBBuffer.0(49) = INPUTS0.5
+    USBBuffer.0(50) = INPUTS0.6
+    USBBuffer.0(51) = INPUTS0.7
+    USBBuffer.0(52) = INPUTS1.0
+    USBBuffer.0(53) = INPUTS1.1
+    
+    
+    
+        
+    EPTX=1
+    USBBufferCount = USBBufferSizeTX0
+    gosub DoUSBOut
+return
+

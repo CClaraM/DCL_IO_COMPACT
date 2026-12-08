@@ -1,0 +1,204 @@
+
+	NOLIST
+; PICBASIC PRO(TM) Compiler 3.0.7.1, (c) 1998, 2013 microEngineering Labs, Inc. All Rights Reserved. 
+
+LABEL?L macro Label
+        RST?RP
+    ifdef PM_USED
+        LALL
+Label
+        XALL
+    else
+Label
+    endif
+    endm
+
+AIN?CTC macro Cin, Regout, Bitout, Cndx
+        MOVE?CT Cin, ((Regout) + (((Bitout) + (Cndx)) / 8)), (((Bitout) + (Cndx)) & 7)
+    endm
+
+AIN?TTC macro Regin, Bitin, Regout, Bitout, Cndx
+        MOVE?TT Regin, Bitin, ((Regout) + (((Bitout) + (Cndx)) / 8)), (((Bitout) + (Cndx)) & 7)
+    endm
+
+ADD?WCW macro Win, Cin, Wout
+    if ((Wout) == (Win))
+        CHK?RP  Wout
+      if ((Cin) == 1)
+        incf    Wout, F
+      else  
+        movlw   low (Cin)
+        addwf   Wout, F
+      endif
+        movlw   (Cin) >> 8
+        addwfc  (Wout) + 1, F
+    else
+        CHK?RP  Win
+      if ((Cin) == 1)
+        incf    Win, W
+      else
+        movlw   low (Cin)
+        addwf   Win, W
+      endif
+        MOVE?AB Wout
+        movlw   (Cin) >> 8
+        CHK?RP  Win
+        addwfc  (Win) + 1, W
+        MOVE?AB (Wout) + 1
+    endif
+    endm
+
+CMPLE?WCL macro Win, Cin, Label
+    if ((Cin) >= 0ffffh)
+        L?GOTO  Label
+    else
+      if ((Cin) >= 0)
+        MOVE?WW Win, R0
+        MOVE?CB (Cin) >> 8, R1 + 1
+        MOVE?CA low (Cin)
+        L?CALL  CMPLE
+        BIT?GOTO 0, STATUS, Z, Label
+      endif
+    endif
+    endm
+CMPLE_USED = 1
+
+CMPNE?BCL macro Bin, Cin, Label
+    if (((Cin) > -100h) & ((Cin) < 100h))
+        CLRWDT?
+        MOVE?BA Bin
+        sublw   Cin
+        BIT?GOTO 0, STATUS, Z, Label
+    else
+        L?GOTO  Label
+    endif
+    endm
+
+CMPNE?TCL macro Regin, Bitin, Cin, Label
+    if ((Cin) == 0)
+        CLRWDT?
+        BIT?GOTO 1, Regin, Bitin, Label
+    else
+      if ((Cin) == 1)
+        CLRWDT?
+        BIT?GOTO 0, Regin, Bitin, Label
+      else
+        L?GOTO  Label
+      endif
+    endif
+    endm
+
+ASM? macro
+        RST?RP
+    endm
+
+CLEAR? macro
+    local loop
+      ifdef USE_LFSR
+        lfsr    0, RAM_END
+      else
+	MOVE?CW	RAM_END, FSR0L
+      endif
+loop    clrf    POSTDEC0
+        movf    FSR0L, W
+        iorwf   FSR0H, W
+        bnz     loop
+        clrf    INDF0
+    endm
+CLEAR_USED = 1
+
+ENDASM? macro
+    endm
+
+GOSUB?L macro Label
+    local dlabel
+    ifdef DEBUG_STACK
+        CHK?RP  DEBUG_STACK
+      ifdef DEBUG_STACK_ADDR
+        bcf     STATUS, C
+        rlcf    DEBUG_STACK, W
+        addlw   DEBUG_STACK_ADDR
+        movwf   FSR0L
+        clrf    FSR0H
+        movlw   low (dlabel)
+        movwf   POSTINC0
+        movlw   high (dlabel)
+        movwf   INDF0
+      endif
+        incf    DEBUG_STACK, F
+    endif
+        L?CALL  Label
+dlabel
+    endm
+
+GOTO?L macro Label
+        L?GOTO  Label
+    endm
+
+PAUSEUS?C macro Cin
+    if (((Cin) >> 8) == 0)
+        movlw   Cin
+        L?CALL  PAUSEUS
+    else
+        MOVE?CB (Cin) >> 8, R0 + 1
+        MOVE?CA low (Cin)
+        L?CALL  PAUSEUSL
+    endif
+    endm
+PAUSEUS_USED = 1
+
+RETURN? macro
+    ifdef DEBUG_STACK
+        CHK?RP  DEBUG_STACK
+        decf    DEBUG_STACK, F
+    endif
+        RST?RP
+        return
+    endm
+
+TOGGLE?T macro Regin, Bitin
+        BIT?FLIP Regin, Bitin
+        MOVE?CT 0, ((Regin) + 12h), Bitin
+    endm
+
+USBINIT? macro
+  ifdef USE_USB_BUS_SENSE_IO
+	tris_usb_bus_sense = 1	; Set to input
+  endif
+  ifdef USE_SELF_POWER_SENSE_IO
+	tris_self_power = 1	; Set to input
+  endif
+	L?CALL	USBDeviceInit	; Finish initialization
+	L?CALL	DUNN		; Do our cleanup
+    endm
+DUNN_USED = 1
+
+USBSERVICE? macro
+        L?CALL	USBDeviceTasks	; Interrupt or polling method
+	L?CALL	DUNN		; Do our cleanup
+    endm
+DUNN_USED = 1
+
+USBIN?CBBL macro Endpoint, Buffer, Length, Label
+	MOVE?CB	Endpoint, FSR0L	; Store Endpoint number
+	lfsr	1, Buffer	; Point to Buffer
+	MOVE?BA	Length		; Max allowed length to W
+	L?CALL	GetUSB		; Do the get
+	L?CALL	DUNN		; Do our cleanup
+	MOVE?AB	Length		; Store number of bytes received
+	BIT?GOTO 0, STATUS, C, Label	; If nothing received then jump to Label
+    endm
+DUNN_USED = 1
+
+USBOUT?BBBL macro Endpoint, Buffer, Length, Label
+	MOVE?BB	Endpoint, FSR0L	; Store Endpoint number
+	lfsr	1, Buffer	; Point to Buffer
+	MOVE?BA	Length		; Get number of bytes to send
+	L?CALL	PutUSB		; Send them
+	L?CALL	DUNN		; Do our cleanup
+ 	BIT?GOTO 0, STATUS, C, Label	; If can't send then jump to Label
+    endm
+DUNN_USED = 1
+
+
+	LIST

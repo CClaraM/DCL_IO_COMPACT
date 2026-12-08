@@ -1,0 +1,151 @@
+'****************************************************************
+'*  Name    : CustomI2C.pbp                                     *
+'*  Author  : Cristian Camilo Lara                              *
+'*  Notice  : Copyright (c) 2025 [select VIEW...EDITOR OPTIONS] *
+'*          : All Rights Reserved                               *
+'*  Date    : 9/03/2025                                         *
+'*  Version : 1.0                                               *
+'*  Notes   :                                                   *
+'*          :                                                   *
+'****************************************************************
+DEFINE I2C_SLOW 1
+
+
+I2result    var byte[14]
+i2cError    var bit
+
+
+DelayTime       CON 3       ' Ajusta este valor para cumplir los tiempos I2C
+
+MPU_ADDR        CON $68
+'MPU_ADDR        CON $69
+SMPRT_DIV       CON $19
+CONFIG_R        CON $1A
+GYRO_CONFIG     CON $1B
+ACCEL_CONFIG    CON $1C
+SIGNAL_P_RESEY  con $68
+PWR_MGMT_1      CON $6B
+PWR_MGMT_2      CON $6C
+INT_ENABLE      con $38
+
+ACCEL_XOUT_H    CON $3B
+ACCEL_XOUT_L    CON $3C
+ACCEL_YOUT_H    CON $3D
+ACCEL_YOUT_L    CON $3E
+ACCEL_ZOUT_H    CON $3F
+ACCEL_ZOUT_L    CON $40
+
+TEMP_OUT_H      CON $41
+TEMP_OUT_L      CON $42
+
+GYRO_XOUT_H     CON $43
+GYRO_XOUT_L     CON $44
+GYRO_YOUT_H     CON $45
+GYRO_YOUT_L     CON $46
+GYRO_ZOUT_H     CON $47
+GYRO_ZOUT_L     CON $48
+
+'acc_lsb_to_g    con 16384
+'gyro_lsb_to_degsec con 65'.5
+FIFO_EN         con $23
+USER_CTRL       con $6A
+
+
+
+Goto custom_i2c_end	' Skip over all of the custom_i2c code
+
+
+'****************************************************************
+'*                                                              *
+'*      I2C_Stop: Genera la condici�n de paro en I2C.           *
+'*                                                              *
+'****************************************************************
+
+'****************************************************************
+'*                                                              *
+'*      I2C_Write_Byte: Escribe un byte y lee el ACK.           *
+'*      Par�metro: valor del byte a transmitir.                 *
+'*      Devuelve: en la variable "ack" el valor del ACK le�do   *
+'*      (0 = ACK recibido).                                     *
+'*                                                              *
+'****************************************************************
+
+'********************************************************************
+'*                                                                  *
+'*      I2C_Read_Byte: Lee un byte y env�a ACK o NACK.              *
+'*      Par�metro: ackflag (0 para enviar ACK, 1 para enviar NACK). *
+'*      Devuelve: en la variable "result[0]" el byte le�do.         *
+'*                                                                  *
+'********************************************************************
+
+
+'********************************************************************
+'*                                                                  *
+'*      I2C_Write_Register:                                         *
+'*      Escribe un byte de datos en un registro del MPU6050.        *
+'*      Par�metros: MPU_ADDR, reg_addr, I2Data                      *
+'*                                                                  *
+'********************************************************************
+
+
+'********************************************************************
+'*                                                                  *
+'*      I2C_Read_Register:                                          *
+'*      Lee un byte de datos de un registro del MPU6050.            *
+'*      Par�metros: MPU_ADDR, reg_addr                              *
+'*      Devuelve: en "result[0]" el dato le�do.                        *
+'*                                                                  *
+'********************************************************************
+
+
+'********************************************************************
+'*                                                                  *
+'*                  --- Reset y configuraci�n ---                   *                             *
+'*                                                                  *
+'********************************************************************
+
+MPU_INIT:
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),PWR_MGMT_1,[$80],err
+    pause 200
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),PWR_MGMT_1,[$01],err
+    pause 200
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),CONFIG_R,[$00],err
+    pause 10
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),SMPRT_DIV,[$00],err
+    pause 10
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),ACCEL_CONFIG,[$00],err
+    pause 10
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),GYRO_CONFIG,[$08],err
+    pause 10
+    
+    i2cwrite porta.0,porta.1,(MPU_ADDR*2),PWR_MGMT_1,[$00],err
+    pause 200
+    
+return
+
+'********************************************************************
+'*                                                                  *
+'*      Configure Offset:                                           *
+'*                                                                  *
+'********************************************************************
+
+
+'********************************************************************
+'*                                                                  *
+'*      Rutina READ_ACCEL:                                          *
+'*      Lee 6 bytes a partir del registro ACCEL_XOUT_H              *
+'*      y almacena los resultados en I2result[0],.....I2result[6].  *                              *
+'*                                                                  *
+'********************************************************************
+READ_ACCEL:
+    i2cread porta.0,porta.1,(MPU_ADDR*2),ACCEL_XOUT_H,[I2result[0],I2result[1],I2result[2],I2result[3],I2result[4],I2result[5],I2result[6],I2result[7],I2result[8],I2result[9],I2result[10],I2result[11]] 
+return
+err:
+    i2cError=1
+return
+custom_i2c_end			' End of skipped over custom_i2c code
