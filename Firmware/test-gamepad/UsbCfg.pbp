@@ -86,7 +86,6 @@ DoUSBOut:
     USBBuffer[5]=0
     USBBuffer[6]=0
     USBBuffer[7]=0
-    Toggle porta.6
     'Toggle portC.0
     return
 
